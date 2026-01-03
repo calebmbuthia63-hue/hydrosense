@@ -10,9 +10,12 @@ import { authStorage } from "./storage";
 
 const getOidcConfig = memoize(
   async () => {
+    if (!process.env.REPL_ID) {
+      throw new Error("REPL_ID is not set. Replit auth is not available.");
+    }
     return await client.discovery(
       new URL(process.env.ISSUER_URL ?? "https://replit.com/oidc"),
-      process.env.REPL_ID!
+      process.env.REPL_ID
     );
   },
   { maxAge: 3600 * 1000 }
@@ -65,6 +68,12 @@ export async function setupAuth(app: Express) {
   app.use(getSession());
   app.use(passport.initialize());
   app.use(passport.session());
+
+  // Only setup Replit auth if REPL_ID is set
+  if (!process.env.REPL_ID) {
+    console.log("Replit auth not configured (REPL_ID not set), skipping OIDC setup");
+    return;
+  }
 
   const config = await getOidcConfig();
 

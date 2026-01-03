@@ -1,7 +1,10 @@
+import "dotenv/config"; // Load environment variables first
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { addTimestampHeader } from "./utils/time_utils";
+import { setupAuth } from "./auth/simpleAuth";
 
 const app = express();
 const httpServer = createServer(app);
@@ -21,6 +24,12 @@ app.use(
 );
 
 app.use(express.urlencoded({ extended: false }));
+
+// Setup authentication (session-based)
+setupAuth(app);
+
+// Add timestamp header to all responses
+app.use(addTimestampHeader);
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {

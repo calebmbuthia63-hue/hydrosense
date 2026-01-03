@@ -10,7 +10,9 @@ import {
   FileText,
   LogOut,
   User,
-  Droplets
+  Droplets,
+  Users,
+  MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DateTimeDisplay } from "@/components/common/DateTimeDisplay";
 
 export function Navigation() {
   const [location] = useLocation();
@@ -33,18 +36,32 @@ export function Navigation() {
     { href: "/tickets", icon: Ticket, label: "Tickets" },
     { href: "/assets", icon: MapPin, label: "Map View" },
     { href: "/zones", icon: Layers, label: "Service Zones" },
+    { href: "/bulk-sms", icon: MessageSquare, label: "Bulk SMS" },
     { href: "/audit", icon: FileText, label: "Audit Logs" },
+    { href: "/staff", icon: Users, label: "Staff Management" },
   ];
 
   return (
     <div className="flex h-screen w-64 flex-col bg-slate-900 text-white shadow-xl fixed left-0 top-0 z-50">
-      <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-6">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-          <Droplets className="h-5 w-5 text-white" />
+      <div className="flex h-16 items-center justify-between border-b border-slate-800 px-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+            <Droplets className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="font-display text-lg font-bold leading-none tracking-tight">County Water</h1>
+            <p className="text-xs text-slate-400">Operations Portal</p>
+          </div>
         </div>
-        <div>
-          <h1 className="font-display text-lg font-bold leading-none tracking-tight">County Water</h1>
-          <p className="text-xs text-slate-400">Operations Portal</p>
+        <div className="hidden md:flex items-center">
+          <div className="flex flex-col items-end text-xs">
+            <div className="text-white font-medium">
+              {new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}
+            </div>
+            <div className="text-slate-400">
+              {new Date().toLocaleDateString('en-KE', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
+            </div>
+          </div>
         </div>
       </div>
 

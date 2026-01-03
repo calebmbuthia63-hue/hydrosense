@@ -1,16 +1,61 @@
 import { useTickets } from "@/hooks/use-tickets";
 import { StatCard } from "@/components/StatCard";
-import { Activity, AlertTriangle, CheckCircle, Clock } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle, Clock, Droplets, TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { format } from "date-fns";
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
+import { DateTimeDisplay } from "@/components/common/DateTimeDisplay";
+import { useState, useEffect } from "react";
+
+interface ZoneWaterStats {
+  zoneId: number;
+  zoneName: string;
+  waterProduced: number;
+  waterConsumed: number;
+  revenueGenerated?: number;
+  revenue: number;
+}
 
 export default function Dashboard() {
+  // ALL HOOKS MUST BE CALLED FIRST - before any conditional returns
   const { data: tickets, isLoading } = useTickets();
+  const [zoneStats, setZoneStats] = useState<ZoneWaterStats[]>([]);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
 
+  // Load zone water statistics - MUST be called before early returns
+  useEffect(() => {
+    let isMounted = true;
+    
+    fetch("/api/zones/stats/water")
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (isMounted) {
+          setZoneStats(Array.isArray(data) ? data : []);
+          setIsLoadingStats(false);
+        }
+      })
+      .catch((error) => {
+        console.error("Error loading zone stats:", error);
+        if (isMounted) {
+          setZoneStats([]);
+          setIsLoadingStats(false);
+        }
+      });
+    
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Now we can do early returns after all hooks
   if (isLoading) {
     return (
       <div className="p-8 space-y-8">
@@ -41,12 +86,157 @@ export default function Dashboard() {
     { name: 'Sun', tickets: 5 },
   ];
 
+  // Prepare zone water data for charts with null safety
+  const waterProducedData = (zoneStats || []).map((zone) => ({
+    zone: zone.zoneName || 'Unknown Zone',
+    value: zone.waterProduced || 0,
+  }));
+
+  const waterConsumedData = (zoneStats || []).map((zone) => ({
+    zone: zone.zoneName || 'Unknown Zone',
+    value: zone.waterConsumed || 0,
+  }));
+
+  const revenueData = (zoneStats || []).map((zone) => ({
+    zone: zone.zoneName || 'Unknown Zone',
+    value: zone.revenueGenerated || zone.revenue || 0,
+  }));
+
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-display font-bold text-slate-900">Operations Dashboard</h1>
-        <p className="text-slate-500">Real-time overview of infrastructure status and response metrics.</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-slate-900">Operations Dashboard</h1>
+            <p className="text-slate-500">Real-time overview of infrastructure status and response metrics.</p>
+          </div>
+          <div className="hidden lg:block">
+            <DateTimeDisplay variant="full" />
+          </div>
+        </div>
       </div>
+
+      {/* Zone Water Statistics Charts */}
+      {isLoadingStats ? (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {[1, 2].map((i) => (
+              <Skeleton key={i} className="h-80 rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-80 rounded-xl" />
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Water Produced and Consumed - Side by Side */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Water Produced per Zone */}
+            <Card className="shadow-md border-none">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Droplets className="h-5 w-5 text-blue-600" />
+                  Water Produced per Zone (m³)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={waterProducedData && waterProducedData.length > 0 ? waterProducedData : [{zone: 'No Data', value: 0}]}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis 
+                        dataKey="zone" 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{fill: '#64748b', fontSize: 12}}
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                      />
+                      <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                        cursor={{fill: '#f1f5f9'}}
+                        formatter={(value: number) => [`${value.toLocaleString()} m³`, 'Produced']}
+                      />
+                      <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Water Consumed per Zone */}
+            <Card className="shadow-md border-none">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Droplets className="h-5 w-5 text-green-600" />
+                  Water Consumed per Zone (m³)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={waterConsumedData && waterConsumedData.length > 0 ? waterConsumedData : [{zone: 'No Data', value: 0}]}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis 
+                        dataKey="zone" 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{fill: '#64748b', fontSize: 12}}
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                      />
+                      <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                        cursor={{fill: '#f1f5f9'}}
+                        formatter={(value: number) => [`${value.toLocaleString()} m³`, 'Consumed']}
+                      />
+                      <Bar dataKey="value" fill="#10b981" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Revenue Generated per Zone - Below */}
+          <Card className="shadow-md border-none">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-purple-600" />
+                Revenue Generated per Zone (KES)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={revenueData && revenueData.length > 0 ? revenueData : [{zone: 'No Data', value: 0}]}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis 
+                      dataKey="zone" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{fill: '#64748b', fontSize: 12}}
+                      angle={-45}
+                      textAnchor="end"
+                      height={80}
+                    />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b'}} />
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                      cursor={{fill: '#f1f5f9'}}
+                      formatter={(value: number) => [`KES ${value.toLocaleString()}`, 'Revenue']}
+                    />
+                    <Bar dataKey="value" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 

@@ -1,3 +1,4 @@
+import React from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -14,6 +15,9 @@ import ReportFault from "@/pages/ReportFault";
 import Assets from "@/pages/Assets";
 import Zones from "@/pages/Zones";
 import AuditLog from "@/pages/AuditLog";
+import { StaffManagement } from "@/pages/StaffManagement";
+import BulkSMS from "@/pages/BulkSMS";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -62,6 +66,8 @@ function Router() {
       <Route path="/assets" component={() => <ProtectedRoute component={Assets} />} />
       <Route path="/zones" component={() => <ProtectedRoute component={Zones} />} />
       <Route path="/audit" component={() => <ProtectedRoute component={AuditLog} />} />
+      <Route path="/staff" component={() => <ProtectedRoute component={StaffManagement} />} />
+      <Route path="/bulk-sms" component={() => <ProtectedRoute component={BulkSMS} />} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -69,12 +75,14 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

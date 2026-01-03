@@ -2,10 +2,18 @@ import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { chatStorage } from "./storage";
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+// Initialize OpenAI only if API key is provided (optional)
+let openai: OpenAI | null = null;
+if (process.env.AI_INTEGRATIONS_OPENAI_API_KEY) {
+  try {
+    openai = new OpenAI({
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    });
+  } catch (error) {
+    console.log("OpenAI not configured, chat features disabled");
+  }
+}
 
 export function registerChatRoutes(app: Express): void {
   // Get all conversations
@@ -80,9 +88,16 @@ export function registerChatRoutes(app: Express): void {
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
+      // Check if OpenAI is available
+      if (!openai) {
+        return res.status(503).json({ 
+          error: "AI chat features are not available. Please configure OpenAI API key." 
+        });
+      }
+
       // Stream response from OpenAI
       const stream = await openai.chat.completions.create({
-        model: "gpt-5.1",
+        model: "gpt-4o-mini", // Use a valid model name
         messages: chatMessages,
         stream: true,
         max_completion_tokens: 2048,

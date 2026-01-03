@@ -14,6 +14,9 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 const faultFormSchema = z.object({
+  name: z.string().min(2, "Name is required"),
+  phoneNumber: z.string().min(10, "Valid phone number is required"),
+  accountNumber: z.string().min(1, "Account number is required"),
   issueType: z.string().min(1, "Issue type is required"),
   description: z.string().min(10, "Please provide a detailed description"),
   lat: z.number().min(-90).max(90),
@@ -29,6 +32,9 @@ export default function ReportFault() {
   const form = useForm<z.infer<typeof faultFormSchema>>({
     resolver: zodResolver(faultFormSchema),
     defaultValues: {
+      name: "",
+      phoneNumber: "",
+      accountNumber: "",
       issueType: "",
       description: "",
       lat: 0,
@@ -101,7 +107,54 @@ export default function ReportFault() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              
+              {/* Customer Information */}
+              <div className="space-y-4 pb-4 border-b">
+                <h3 className="text-lg font-semibold text-slate-900">Customer Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Full name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="phoneNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Phone Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="254712345678" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="accountNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Account Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="TUR-ACC-YYYY-XXXXXX" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField
                   control={form.control}
